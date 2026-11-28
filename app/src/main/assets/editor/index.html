@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Kids TV Shelf · Edit list</title>
+<style>
+  :root {
+    --bg: #f5f6fb; --surface: #ffffff; --ink: #1c2135; --muted: #5d6585; --line: #dfe3f0;
+    --accent: #3b5bdb; --accent-ink: #ffffff; --good: #1f8a4c; --warn: #a8590b; --warn-soft: #fbefdf;
+    --code: #eef0f7;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10142a; --surface: #1a1f3b; --ink: #eef0ff; --muted: #a3abcf; --line: #2c3358;
+      --accent: #8ea2ff; --accent-ink: #10142a; --good: #5fd08f; --warn: #f0b066; --warn-soft: #33260f;
+      --code: #232a4d; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); }
+  main {
+    max-width: 1100px; margin: 0 auto; display: grid; gap: 16px;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
+  }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  h1 { font-size: 1.4rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 0 0 8px; }
+  .muted { color: var(--muted); }
+  .status { font-size: .92rem; color: var(--muted); min-height: 1.5em; }
+  .status.ok { color: var(--good); }
+  .status.err { color: var(--warn); }
+  .grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+  textarea {
+    width: 100%; min-height: 55vh; resize: vertical; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--ink); font: 14px/1.55 var(--mono); padding: 12px; tab-size: 2;
+  }
+  textarea:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button {
+    font: inherit; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  ul.tree { list-style: none; margin: 0; padding-left: 0; }
+  ul.tree ul { list-style: none; padding-left: 16px; border-left: 2px solid var(--line); margin-left: 6px; }
+  .folder { font-weight: 600; margin-top: 6px; }
+  .video { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; min-width: 0; }
+  .video .t { overflow-wrap: anywhere; }
+  .tag { font-size: .75rem; border-radius: 99px; padding: 0 7px; background: var(--code); color: var(--muted); white-space: nowrap; }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .notes { margin: 8px 0 0; padding-left: 18px; font-size: .9rem; color: var(--muted); }
+  .notes li { overflow-wrap: anywhere; }
+  details.help summary { cursor: pointer; font-weight: 600; }
+  pre { background: var(--code); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font: 13px/1.5 var(--mono); margin: 8px 0; }
+  code { background: var(--code); border-radius: 4px; padding: 0 4px; font-family: var(--mono); font-size: .9em; }
+  .pair { max-width: 420px; display: grid; gap: 12px; }
+  .pair input {
+    font: 600 1.6rem/1 var(--mono); letter-spacing: .3em; text-align: center; padding: 12px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); width: 100%;
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Kids TV Shelf</h1>
+    <span class="muted">Edit the video list on your TV</span>
+  </header>
+
+  <section id="pairView" class="card pair" hidden>
+    <h2>Connect to your TV</h2>
+    <p class="muted" style="margin:0">Type the 6-digit code shown on the TV screen.</p>
+    <form id="pairForm">
+      <input id="codeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="Code from the TV">
+      <div class="row"><button class="primary" type="submit">Connect</button></div>
+    </form>
+    <div id="pairStatus" class="status"></div>
+  </section>
+
+  <section id="editView" class="grid" hidden>
+    <div class="card">
+      <h2>Your list</h2>
+      <textarea id="listText" spellcheck="false" autocapitalize="off" autocomplete="off"
+        placeholder="# Cartoons&#10;Episode 1 https://example.com/ep1.mp4&#10;https://example.com/ep2.mp4"></textarea>
+      <div id="status" class="status">Loading…</div>
+      <div class="row">
+        <button id="saveBtn" class="primary" type="button">Save now</button>
+        <button id="exampleBtn" type="button">Add an example</button>
+      </div>
+    </div>
+
+    <div style="display:grid; gap:16px; min-width:0">
+      <div class="card">
+        <h2>What the TV will show</h2>
+        <div id="summary" class="muted"></div>
+        <ul id="tree" class="tree"></ul>
+        <ul id="notes" class="notes"></ul>
+      </div>
+
+      <details class="card help" open>
+        <summary>How to write the list</summary>
+        <p>Paste links to video files, one per line. Messy text is fine: the TV only looks for links.</p>
+        <pre># Cartoons
+## Short ones
+Episode 1 – The Puddle  https://site.com/ep1.mp4
+https://site.com/ep2.mp4
+  sub: https://site.com/ep2.en.srt
+
+Science:
+Volcanoes https://site.com/volcano.webm
+// a note for yourself</pre>
+        <ul class="notes">
+          <li><code># Name</code> starts a folder. <code>## Name</code> is a folder inside it. <code>Name:</code> also starts a folder.</li>
+          <li>Text next to a link is its title. A text line just above a link also works. No text? The file name is used.</li>
+          <li>Subtitles: a <code>.srt</code> or <code>.vtt</code> link under a video. Or start the line with <code>sub:</code> or <code>sub en:</code>.</li>
+          <li>Dropbox and Google Drive share links are fixed automatically.</li>
+          <li>Links must point to video files (.mp4, .mkv, .webm, .m3u8…). YouTube pages do not work.</li>
+          <li>Lines starting with <code>//</code> are notes. The TV ignores them.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var TOKEN_KEY = "shelfToken";
+  var DRAFT_KEY = "shelfDraft";
+  var EXAMPLE = [
+    "# Example folder",
+    "Big Buck Bunny (sample) https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    ""
+  ].join("\n");
+
+  var $ = function (id) { return document.getElementById(id); };
+  var text = $("listText");
+  var statusEl = $("status");
+  var saveTimer = null;
+  var dirty = false;
+  var saving = false;
+
+  function store(key, value) { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (e) {} }
+  function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+
+  // Token from the QR code link (#k=...), then remove it from the address bar.
+  var token = null;
+  var m = location.hash.match(/k=([A-Za-z0-9]+)/);
+  if (m) {
+    token = m[1];
+    store(TOKEN_KEY, token);
+    history.replaceState(null, "", location.pathname);
+  } else {
+    token = load(TOKEN_KEY);
+  }
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg;
+    statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function api(path, options) {
+    options = options || {};
+    options.headers = options.headers || {};
+    if (token) options.headers["X-Shelf-Token"] = token;
+    return fetch(path, options).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        if (res.status === 401 && path !== "/api/pair") {
+          token = null;
+          store(TOKEN_KEY, null);
+          showPair();
+        }
+        if (!res.ok) throw new Error(body.error || ("Error " + res.status));
+        return body;
+      });
+    });
+  }
+
+  function showPair() {
+    $("editView").hidden = true;
+    $("pairView").hidden = false;
+    $("codeInput").focus();
+  }
+
+  function showEditor() {
+    $("pairView").hidden = true;
+    $("editView").hidden = false;
+    api("/api/list").then(function (body) {
+      var draft = load(DRAFT_KEY);
+      if (draft !== null && draft !== body.text) {
+        text.value = draft;
+        dirty = true;
+        setStatus("You have unsaved changes from before. Saving…");
+        scheduleSave(200);
+      } else {
+        text.value = body.text;
+        setStatus(body.savedAt ? "Saved " + timeAgo(body.savedAt) : "The list is empty. Paste some links.");
+      }
+      render(body.result);
+    }).catch(function (e) { setStatus(friendly(e), "err"); });
+  }
+
+  $("pairForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var code = $("codeInput").value.replace(/\D/g, "");
+    $("pairStatus").textContent = "Connecting…";
+    api("/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code }) })
+      .then(function (body) {
+        token = body.token;
+        store(TOKEN_KEY, token);
+        $("pairStatus").textContent = "";
+        showEditor();
+      })
+      .catch(function (e) { $("pairStatus").textContent = friendly(e); $("pairStatus").className = "status err"; });
+  });
+
+  function scheduleSave(delay) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, delay);
+  }
+
+  function save() {
+    if (saving) { scheduleSave(500); return; }
+    saving = true;
+    var body = text.value;
+    setStatus("Saving…");
+    api("/api/list", { method: "PUT", headers: { "Content-Type": "text/plain; charset=utf-8" }, body: body })
+      .then(function (res) {
+        if (text.value === body) { dirty = false; store(DRAFT_KEY, null); }
+        setStatus("Saved. The TV shows: " + res.result.summary, "ok");
+        render(res.result);
+      })
+      .catch(function (e) { setStatus(friendly(e), "err"); })
+      .then(function () { saving = false; });
+  }
+
+  text.addEventListener("input", function () {
+    dirty = true;
+    store(DRAFT_KEY, text.value);
+    setStatus("Typing…");
+    scheduleSave(1200);
+  });
+  $("saveBtn").addEventListener("click", function () { scheduleSave(0); });
+  $("exampleBtn").addEventListener("click", function () {
+    var v = text.value;
+    text.value = (v && !/\n$/.test(v) ? v + "\n\n" : v) + EXAMPLE;
+    text.dispatchEvent(new Event("input"));
+  });
+  window.addEventListener("beforeunload", function (ev) { if (dirty) { ev.preventDefault(); ev.returnValue = ""; } });
+
+  function el(tag, cls, content) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (content !== undefined) node.textContent = content;
+    return node;
+  }
+
+  function renderFolder(folder, ul) {
+    folder.folders.forEach(function (child) {
+      var li = el("li");
+      li.appendChild(el("div", "folder", "📁 " + child.name));
+      var inner = el("ul");
+      renderFolder(child, inner);
+      li.appendChild(inner);
+      ul.appendChild(li);
+    });
+    folder.videos.forEach(function (v) {
+      var li = el("li", "video");
+      li.appendChild(el("span", "t", "▶ " + v.title));
+      var host = "";
+      try { host = new URL(v.url).hostname.replace(/^www\./, ""); } catch (e) {}
+      if (host) li.appendChild(el("span", "tag", host));
+      if (v.subtitles.length) li.appendChild(el("span", "tag", "CC " + v.subtitles.join(", ")));
+      if (v.problem) li.appendChild(el("span", "tag warn", "can't play"));
+      li.title = v.url;
+      ul.appendChild(li);
+    });
+  }
+
+  function render(result) {
+    if (!result) return;
+    $("summary").textContent = result.summary;
+    var tree = $("tree");
+    tree.textContent = "";
+    renderFolder(result.tree, tree);
+    var notes = $("notes");
+    notes.textContent = "";
+    result.warnings.concat(result.skipped).slice(0, 30).forEach(function (n) {
+      notes.appendChild(el("li", "", "Line " + n.line + ": " + n.reason + " — " + n.text));
+    });
+  }
+
+  function friendly(e) {
+    if (e && e.name === "TypeError") return "Can't reach the TV. Is the app open, and is your phone on the same Wi-Fi?";
+    return (e && e.message) || "Something went wrong.";
+  }
+
+  function timeAgo(ms) {
+    var s = Math.round((Date.now() - ms) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago";
+    return new Date(ms).toLocaleDateString();
+  }
+
+  if (token) showEditor(); else showPair();
+})();
+</script>
+</body>
+</html>
