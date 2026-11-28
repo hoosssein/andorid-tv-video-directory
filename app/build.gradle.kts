@@ -13,7 +13,19 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.0.1"
+    }
+
+    signingConfigs {
+        // Shared debug key, committed on purpose: every build (local or CI) has the same signature,
+        // so a new APK installs over the old one and keeps the list and saved videos.
+        // For a store release, use a private key from GitHub secrets instead.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {

@@ -6,6 +6,15 @@ The TV shows the videos in folders, streams them, and keeps them on the device.
 This is the proof of concept (POC). The list is stored **on the TV itself**.
 The phone edits it over the home Wi-Fi.
 
+## Download
+
+Latest APK (open this link on the TV with a downloader app):
+
+https://github.com/hoosssein/andorid-tv-video-directory/releases/latest/download/kidstv.apk
+
+All versions: [Releases](https://github.com/hoosssein/andorid-tv-video-directory/releases).
+To publish a new version, push a tag like `v0.0.2`. The `Release APK` workflow builds and attaches the APK.
+
 ## How it works
 
 1. Open the app on the TV. It shows a QR code, a short address, and a 6-digit code.
