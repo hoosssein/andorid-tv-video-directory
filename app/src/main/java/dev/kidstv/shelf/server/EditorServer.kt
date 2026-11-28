@@ -2,6 +2,7 @@ package dev.kidstv.shelf.server
 
 import android.content.Context
 import android.util.Log
+import dev.kidstv.shelf.CrashReporter
 import dev.kidstv.shelf.data.LibraryRepository
 import dev.kidstv.shelf.data.PairingStore
 import dev.kidstv.shelf.model.Folder
@@ -26,6 +27,8 @@ import java.security.MessageDigest
  * - `GET  /api/list`     → {text, savedAt, result}
  * - `PUT  /api/list`     body = list text → {savedAt, result}
  * - `POST /api/preview`  body = list text → {result}, without saving
+ * - `GET  /api/crash`    → {report} (the last crash, or null)
+ * - `DELETE /api/crash`  clears the saved crash
  *
  * Every API route except `/api/pair` needs the `X-Shelf-Token` header.
  */
@@ -58,6 +61,16 @@ class EditorServer(
                 else -> notFound()
             }
             "/api/preview" -> if (method == Method.POST) authorized(session) { preview(session) } else notFound()
+            "/api/crash" -> when (method) {
+                Method.GET -> authorized(session) {
+                    json(Response.Status.OK, JSONObject().put("report", CrashReporter.last(context) ?: JSONObject.NULL))
+                }
+                Method.DELETE -> authorized(session) {
+                    CrashReporter.clearAll(context)
+                    json(Response.Status.OK, JSONObject().put("report", JSONObject.NULL))
+                }
+                else -> notFound()
+            }
             else -> notFound()
         }
     }

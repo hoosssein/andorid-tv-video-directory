@@ -19,7 +19,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -55,9 +54,10 @@ fun StorageScreen(container: AppContainer, onBack: () -> Unit) {
         }
     }
     var refresh by remember { mutableIntStateOf(0) }
-    val snapshot by produceState<StorageSnapshot?>(initialValue = null, names, refresh) {
+    var snapshot by remember { mutableStateOf<StorageSnapshot?>(null) }
+    LaunchedEffect(names, refresh) {
         while (true) {
-            value = runCatching { container.storage.snapshot(names.keys) }.getOrDefault(value)
+            runCatching { container.storage.snapshot(names.keys) }.onSuccess { snapshot = it }
             delay(1_500)
         }
     }

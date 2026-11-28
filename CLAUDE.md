@@ -15,12 +15,15 @@ The TV parses the list, shows folders and videos, streams them, and keeps what i
 | `app/src/main/assets/editor/index.html` | view (phone) | The phone editor page. Plain HTML/JS, no build step. |
 | `app/src/main/java/dev/kidstv/shelf/ui/` | view (TV) | Compose for TV screens and the Media3 `PlayerActivity` |
 | `app/src/main/java/dev/kidstv/shelf/AppContainer.kt` | app wiring | Manual dependency injection. No DI framework. |
-| `app/src/test/` | tests | JVM unit tests (parser) |
+| `app/src/main/java/dev/kidstv/shelf/CrashReporter.kt` | app / infrastructure | Saves crashes to files; shown by `ui/CrashActivity.kt` and `GET /api/crash` |
+| `app/src/main/java/dev/kidstv/shelf/ui/CrashActivity.kt` | view (TV) | Error screen with QR code. Plain Android views on purpose (works when Compose crashes). |
+| `app/src/test/` | tests | JVM unit tests (parser, crash report) |
 
 ## Commands
 
 ```bash
-./gradlew :app:testDebugUnitTest     # parser unit tests (fast, JVM only)
+./gradlew :app:testDebugUnitTest     # unit tests (fast, JVM only)
+./gradlew :app:lintDebug             # Android Lint; catches calls too new for minSdk 21
 ./gradlew :app:assembleDebug         # APK at app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -39,6 +42,10 @@ Needs JDK 17+ and an Android SDK (`local.properties` with `sdk.dir=...`, or `AND
 
 ## Pitfalls
 
+- minSdk is 21 (Android 5.0). Many TVs run old Android. Use `ContextCompat` helpers; run Lint (`NewApi`) after UI changes.
+- Never call `MutableList.removeFirst()/removeLast()` on Java lists: it resolves to an API 35 method and crashes on older devices.
+- `PlayerActivity` extends `android.app.Activity`, not `ComponentActivity`: overriding `ComponentActivity.dispatchKeyEvent` is a restricted API.
+- `ShelfApplication.container` throws if startup failed. Code that can run before the home screen must use `containerOrNull`.
 - `DownloadManager` methods must run on the main thread. Read `downloadIndex` and the cache on `Dispatchers.IO`.
 - The editor server is plain HTTP on the home network. Every `/api/*` call except `/api/pair` must check the token.
 - Large cache folders: never list every cache key in the UI. HLS streams create one key per segment.

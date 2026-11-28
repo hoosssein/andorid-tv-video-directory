@@ -45,6 +45,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 You can also copy the APK to a USB stick and open it with a file manager on the TV.
 
+Works on Android 5.0 (API 21) and newer. If an update says "App not installed",
+uninstall the old version first (early test builds used a different signing key).
+
 ## The list format
 
 Messy text is fine. **Any line with a link becomes a video.** Everything else is a folder name or is ignored.
@@ -86,7 +89,9 @@ The editor shows a live preview: what the TV will show, and which lines were ski
 
 ## Features
 
-- **Player:** AndroidX Media3 ExoPlayer with the standard TV controls. Play/pause, seek ±10 s, next/previous, speed, audio and subtitle track picker. Plays the rest of the folder after the chosen video.
+- **Player:** AndroidX Media3 ExoPlayer with the standard TV controls. Play/pause, seek ±10 s, next/previous, speed, audio and subtitle track picker.
+- **Up next:** when a video ends, a panel shows the next video in the folder with **Play next** and **Back to list**. It plays by itself after 10 seconds, unless someone moves to a button. At the end of the folder it offers **Watch again**.
+- **Error report:** if the app crashes, the next start shows the error and a QR code. Scan it with your phone and send the text to the developer. The phone editor also shows the last error with a **Copy error** button. Playback errors show a short reason and an error code on screen.
 - **Resume:** remembers where the kid stopped in each video.
 - **Stream once, keep it:** all playback goes through one shared disk cache. Half-watched files keep their saved part.
 - **Download to keep:** long-press a video (or press it if it has a warning) and choose *Download to keep*. Downloads run in the background and use the same storage as streaming.

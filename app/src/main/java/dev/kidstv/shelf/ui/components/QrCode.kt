@@ -14,7 +14,7 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
 @Composable
 fun QrCode(text: String, modifier: Modifier = Modifier) {
-    val bitmap = remember(text) { encodeQr(text) }
+    val bitmap = remember(text) { qrBitmap(text) }
     Image(
         bitmap = bitmap.asImageBitmap(),
         contentDescription = "QR code for the list editor",
@@ -23,11 +23,16 @@ fun QrCode(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** One pixel per QR module. The Image scales it up without blur. */
-private fun encodeQr(text: String): Bitmap {
+/**
+ * One pixel per QR module. Scale it up without smoothing (Compose: FilterQuality.None,
+ * views: a BitmapDrawable with filtering off).
+ * Use [ErrorCorrectionLevel.L] for long text such as crash reports.
+ */
+fun qrBitmap(text: String, level: ErrorCorrectionLevel = ErrorCorrectionLevel.M): Bitmap {
     val hints = mapOf(
         EncodeHintType.MARGIN to 1,
-        EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+        EncodeHintType.ERROR_CORRECTION to level,
+        EncodeHintType.CHARACTER_SET to "UTF-8",
     )
     val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, hints)
     val width = matrix.width

@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -90,9 +89,10 @@ fun LibraryScreen(
     val context = LocalContext.current
     val progressVersion by container.watchProgress.version.collectAsStateWithLifecycle()
     val urls = remember(library) { library.root.allVideos().map { it.second.url }.toSet() }
-    val storage by produceState(initialValue = emptyMap<String, ItemStorage>(), urls) {
+    var storage by remember { mutableStateOf(emptyMap<String, ItemStorage>()) }
+    LaunchedEffect(urls) {
         while (true) {
-            value = runCatching { container.storage.snapshot(urls).items }.getOrDefault(value)
+            runCatching { container.storage.snapshot(urls).items }.onSuccess { storage = it }
             delay(2_000)
         }
     }

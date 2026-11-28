@@ -33,7 +33,9 @@ import dev.kidstv.shelf.AppContainer
 import dev.kidstv.shelf.server.NetworkInfo
 import dev.kidstv.shelf.ui.components.QrCode
 import dev.kidstv.shelf.ui.theme.ShelfColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** Shows the QR code and address that open the list editor on a phone. */
 @Composable
@@ -42,16 +44,15 @@ fun PairingScreen(container: AppContainer, firstRun: Boolean, onDone: () -> Unit
 
     val secrets by container.pairing.secrets.collectAsStateWithLifecycle()
     val library by container.libraryRepository.library.collectAsStateWithLifecycle()
-    var ip by remember { mutableStateOf(NetworkInfo.lanIpv4()) }
-    var port by remember { mutableStateOf(container.editorServer?.listeningPort) }
+    val port by container.editorPort.collectAsStateWithLifecycle()
+    var ip by remember { mutableStateOf<String?>(null) }
 
     // The network can change (Wi-Fi reconnects, new address). Check again every few seconds.
     LaunchedEffect(Unit) {
         while (true) {
+            ip = withContext(Dispatchers.IO) { NetworkInfo.lanIpv4() }
+            if (port == null) container.startEditorServerInBackground()
             delay(5_000)
-            container.startEditorServer()
-            ip = NetworkInfo.lanIpv4()
-            port = container.editorServer?.listeningPort
         }
     }
 

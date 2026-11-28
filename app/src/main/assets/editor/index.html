@@ -64,6 +64,8 @@
     font: 600 1.6rem/1 var(--mono); letter-spacing: .3em; text-align: center; padding: 12px;
     border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); width: 100%;
   }
+  .crash { border-color: var(--warn); }
+  .crash textarea { min-height: 0; font-size: 12px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -82,6 +84,17 @@
       <div class="row"><button class="primary" type="submit">Connect</button></div>
     </form>
     <div id="pairStatus" class="status"></div>
+  </section>
+
+  <section id="crashView" class="card crash" hidden>
+    <h2>The TV app had an error</h2>
+    <p class="muted" style="margin:0 0 8px">Please copy this text and send it to the developer.</p>
+    <textarea id="crashText" readonly rows="8"></textarea>
+    <div class="row">
+      <button id="copyCrashBtn" class="primary" type="button">Copy error</button>
+      <button id="clearCrashBtn" type="button">Clear</button>
+    </div>
+    <div id="crashStatus" class="status"></div>
   </section>
 
   <section id="editView" class="grid" hidden>
@@ -190,9 +203,30 @@ Volcanoes https://site.com/volcano.webm
     $("codeInput").focus();
   }
 
+  function loadCrash() {
+    api("/api/crash").then(function (body) {
+      $("crashView").hidden = !body.report;
+      if (body.report) $("crashText").value = body.report;
+    }).catch(function () {});
+  }
+
+  $("copyCrashBtn").addEventListener("click", function () {
+    var area = $("crashText");
+    var done = function () { $("crashStatus").textContent = "Copied. Paste it into a message."; };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(area.value).then(done, function () { area.select(); document.execCommand("copy"); done(); });
+    } else {
+      area.focus(); area.select(); document.execCommand("copy"); done();
+    }
+  });
+  $("clearCrashBtn").addEventListener("click", function () {
+    api("/api/crash", { method: "DELETE" }).then(function () { $("crashView").hidden = true; });
+  });
+
   function showEditor() {
     $("pairView").hidden = true;
     $("editView").hidden = false;
+    loadCrash();
     api("/api/list").then(function (body) {
       var draft = load(DRAFT_KEY);
       if (draft !== null && draft !== body.text) {

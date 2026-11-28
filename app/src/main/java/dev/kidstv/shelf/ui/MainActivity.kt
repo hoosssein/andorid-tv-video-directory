@@ -1,5 +1,6 @@
 package dev.kidstv.shelf.ui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kidstv.shelf.AppContainer
+import dev.kidstv.shelf.CrashReporter
 import dev.kidstv.shelf.ShelfApplication
 import dev.kidstv.shelf.ui.screens.LibraryScreen
 import dev.kidstv.shelf.ui.screens.PairingScreen
@@ -24,10 +26,17 @@ import dev.kidstv.shelf.ui.theme.ShelfTheme
 
 class MainActivity : ComponentActivity() {
 
-    private val container: AppContainer get() = (application as ShelfApplication).container
+    private val app: ShelfApplication get() = application as ShelfApplication
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val container = app.containerOrNull
+        // The app crashed last time, or could not start now: show the error first.
+        if (container == null || CrashReporter.pending(this) != null) {
+            startActivity(Intent(this, CrashActivity::class.java))
+            finish()
+            return
+        }
         setContent {
             ShelfTheme {
                 ShelfRoot(container)
@@ -38,7 +47,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         // The system may stop the server while the app is in the background.
-        container.startEditorServer()
+        app.containerOrNull?.startEditorServerInBackground()
     }
 }
 

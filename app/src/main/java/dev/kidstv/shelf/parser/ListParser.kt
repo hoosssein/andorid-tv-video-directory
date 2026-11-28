@@ -38,7 +38,7 @@ object ListParser {
     private val EMPTY_BRACKETS_REGEX = Regex("""<\s*>|\(\s*\)|\[\s*]|\{\s*}""")
     private val MD_LINK_REGEX = Regex("""\[([^\]]*)]\(\s*\)""")
     private val WHITESPACE_REGEX = Regex("""\s+""")
-    private val INVISIBLE_REGEX = Regex("""[​-‍﻿⁠]""")
+    private val INVISIBLE_REGEX = Regex("[\u200B-\u200D\uFEFF\u2060]")
     private val DRIVE_FILE_REGEX = Regex("""drive\.google\.com/file/d/([A-Za-z0-9_-]{10,})""")
     private val DRIVE_ID_REGEX = Regex("""drive\.google\.com/(?:open|uc)\?(?:.*&)?id=([A-Za-z0-9_-]{10,})""")
 
